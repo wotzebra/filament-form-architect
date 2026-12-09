@@ -11,11 +11,17 @@ class ListFormSubmissions extends ListRecords
 {
     protected static string $resource = FormSubmissionResource::class;
 
-    public ?Form $record = null;
+    /**
+     * The form whose submissions are listed. Not `$record`: on every Livewire
+     * request Filament reloads a page's `$record` through the page's resource,
+     * which here is the submission resource, and fails to put a submission in
+     * it. Not `$form` either, the name Filament gives a page's form schema.
+     */
+    public ?Form $formRecord = null;
 
     public function mount(?Form $record = null): void
     {
-        $this->record = $record;
+        $this->formRecord = $record;
 
         parent::mount();
     }
@@ -23,6 +29,6 @@ class ListFormSubmissions extends ListRecords
     public function getFilteredTableQuery(): Builder
     {
         return parent::getFilteredTableQuery()
-            ->when($this->record, fn (Builder $query) => $query->where('form_id', $this->record->id));
+            ->when($this->formRecord, fn (Builder $query) => $query->where('form_id', $this->formRecord->id));
     }
 }
