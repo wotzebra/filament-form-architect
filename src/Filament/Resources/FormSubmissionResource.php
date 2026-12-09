@@ -2,6 +2,7 @@
 
 namespace Wotz\FormArchitect\Filament\Resources;
 
+use Closure;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -19,6 +20,17 @@ class FormSubmissionResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    protected static ?Closure $modifyTableUsing = null;
+
+    /**
+     * Let the app add to the submissions table, for example a column that tells
+     * the submissions apart: `fn (Table $table) => $table->pushColumns([...])`.
+     */
+    public static function modifyTableUsing(?Closure $callback): void
+    {
+        static::$modifyTableUsing = $callback;
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
@@ -35,7 +47,7 @@ class FormSubmissionResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
+        $table = $table
             ->columns([
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
@@ -52,6 +64,10 @@ class FormSubmissionResource extends Resource
                 ExportFormSubmissions::make(),
                 DeleteBulkAction::make(),
             ]);
+
+        return static::$modifyTableUsing
+            ? (static::$modifyTableUsing)($table) ?? $table
+            : $table;
     }
 
     public static function getPages(): array
